@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 4.67]]
+build: 4.679]]
 warn(earlyMSG)
 --> roblox-help-functions
 t = os.date("*t")
@@ -210,25 +210,30 @@ end
 
 function module.getClosestPlayer(type)
 	local targets = module.listPlayers()
-	local closest,dist = nil,math.huge
-	if type=="m" then
-		
+	local closest, dist = nil, math.huge
+
+	if type == "m" then
+		-- Assuming you have 'mouse' defined globally or via game.Players.LocalPlayer:GetMouse()
 		local mLoc = mouse.Hit
-		for i,v in pairs(targets) do
-			local cDist = (v.root.Position - mLoc.Position).Magnitude
-			if cDist < dist then
-				closest = v.instance
+
+		for i, v in pairs(targets) do
+			if v.root and v.root.Parent then
+				local cDist = (v.root.Position - mLoc.Position).Magnitude
+				if cDist < dist then
+					closest = v.instance
+					dist = cDist -- FIX: Update dist so the next player has to be closer
+				end
 			end
 		end
 	else
-		
-		for i,v in pairs(targets) do
+		for i, v in pairs(targets) do
 			if v.distance < dist then
 				closest = v.instance
+				dist = v.distance -- FIX: Update dist here too
 			end
 		end
 	end
-	
+
 	return closest
 end
 
