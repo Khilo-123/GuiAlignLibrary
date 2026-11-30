@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 4.5]]
+build: 4.6]]
 warn(earlyMSG)
 --> roblox-help-functions
 t = os.date("*t")
