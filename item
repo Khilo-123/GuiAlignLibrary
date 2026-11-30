@@ -21,6 +21,7 @@ public.FluxModule[sessionID] = {
 	
 }
 
+UserInputService=game:GetService("UserInputService")
 RunService = game:GetService("RunService")
 players = game:GetService("Players")
 
@@ -151,6 +152,31 @@ function module.setVelocitySpeed(num)
 end
 function module.setVelocityState(state)
 	velocityState = not velocityState
+end
+
+function module.onKeyClicked(key, callback)
+	-- Allow passing either "E" or Enum.KeyCode.E
+	local keyCode = type(key) == "string" and Enum.KeyCode[key:upper()] or key
+
+	if not keyCode then
+		warn("Invalid key provided:", key)
+		return
+	end
+
+	-- Connect the input event
+	local connection
+	connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		-- If the player is typing in chat, ignore it
+		if gameProcessed then return end
+
+		-- Check if the pressed key matches our key
+		if input.KeyCode == keyCode then
+			callback()
+		end
+	end)
+
+	-- Return the connection so you can disconnect it later if needed
+	return connection
 end
 
 RunService.Heartbeat:Connect(function()
