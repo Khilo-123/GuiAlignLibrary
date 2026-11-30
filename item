@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 4.6]]
+build: 4.67]]
 warn(earlyMSG)
 --> roblox-help-functions
 t = os.date("*t")
@@ -28,6 +28,7 @@ players = game:GetService("Players")
 localPlayer = players.LocalPlayer
 localCharacter = localPlayer.Character
 localRoot = localCharacter:FindFirstChild("HumanoidRootPart")
+mouse = localPlayer:GetMouse()
 
 function module.UpdatePlayerData(newCharacter)
 	localCharacter = newCharacter
@@ -100,6 +101,7 @@ function module.listPlayers(includeLocal)
 		data.humanoid = data.character:FindFirstChild("Humanoid")
 		data.displayName = data.humanoid.DisplayName
 		data.accountAge = plr.AccountAge
+		data.distance = (plr.Character.HumanoidRootPart.Position - localRoot.Position).Magnitude
 		
 		table.insert(result,data)
 	end
@@ -177,6 +179,57 @@ function module.onKeyClicked(key, callback)
 
 	-- Return the connection so you can disconnect it later if needed
 	return connection
+end
+
+function module.onMouseClicked(button, callback)
+	-- Map string to Roblox Enum
+	local buttonMap = {
+		["lmb"] = Enum.UserInputType.MouseButton1,
+		["rmb"] = Enum.UserInputType.MouseButton2,
+		["mmb"] = Enum.UserInputType.MouseButton3
+	}
+
+	local inputType = type(button) == "string" and buttonMap[button:lower()] or button
+
+	if not inputType then
+		warn("Invalid mouse button provided:", button)
+		return
+	end
+
+	local connection
+	connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then return end
+
+		if input.UserInputType == inputType then
+			callback()
+		end
+	end)
+
+	return connection
+end
+
+function module.getClosestPlayer(type)
+	local targets = module.listPlayers()
+	local closest,dist = nil,math.huge
+	if type=="m" then
+		
+		local mLoc = mouse.Hit
+		for i,v in pairs(targets) do
+			local cDist = (v.root.Position - mLoc.Position).Magnitude
+			if cDist < dist then
+				closest = v.instance
+			end
+		end
+	else
+		
+		for i,v in pairs(targets) do
+			if v.distance < dist then
+				closest = v.instance
+			end
+		end
+	end
+	
+	return closest
 end
 
 RunService.Heartbeat:Connect(function()
