@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 5]]
+build: 5.01]]
 warn(earlyMSG)
 --> roblox-help-functions
 t = os.date("*t")
@@ -267,6 +267,10 @@ end
 function module.updateAimbotProperties(data)
 	local targetPart = data.TargetPart or "Head"
 	
+end
+function module.setAimbotState(bool)
+	local newState = bool or not aimbotActive
+	aimbotActive = bool
 end
 
 task.spawn(function()
