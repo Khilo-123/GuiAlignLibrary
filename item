@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 4.679]]
+build: 5]]
 warn(earlyMSG)
 --> roblox-help-functions
 t = os.date("*t")
@@ -29,6 +29,7 @@ localPlayer = players.LocalPlayer
 localCharacter = localPlayer.Character
 localRoot = localCharacter:FindFirstChild("HumanoidRootPart")
 mouse = localPlayer:GetMouse()
+camera=workspace.CurrentCamera
 
 function module.UpdatePlayerData(newCharacter)
 	localCharacter = newCharacter
@@ -237,30 +238,70 @@ function module.getClosestPlayer(type)
 	return closest
 end
 
-RunService.Heartbeat:Connect(function()
-	if not velocityState then return end
-
-	local character = localCharacter
-	if not character then return end
-
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character:FindFirstChild("Humanoid")
-	
-
-	if hrp and humanoid then
-		local moveDirection = humanoid.MoveDirection
-
-		-- If the player is actually trying to move (WASD)
-		if moveDirection.Magnitude > 0 then
-			-- We apply extreme velocity on the X and Z axis, 
-			-- but keep the Y axis (gravity/jumping) intact so you don't fly into the sky.
-			hrp.AssemblyLinearVelocity = Vector3.new(
-				moveDirection.X * velocitySpeed, 
-				hrp.AssemblyLinearVelocity.Y, 
-				moveDirection.Z * velocitySpeed
-			)
-		end
+function module.resolveTarget(target)
+	local freshTarget
+	local freshTargetC
+	local tType = module.getPlayerType(target)
+	if not tType or tType == "?" then return end
+	if tType == "c" then
+		freshTarget = players:GetPlayerFromCharacter(target)
+		freshTargetC=target
+	elseif tType=="p" then
+		freshTarget = target
+		freshTargetC = target.Character
 	end
+	
+	return freshTarget,freshTargetC
+end
+
+aimbotTarget = nil
+aimbotActive=false
+aimbotProperties = {
+	TargetPart="Head"
+}
+function module.setAimbotTarget(t)
+	local target,targetChar = module.resolveTarget(t)
+	aimbotTarget = targetChar
+end
+
+function module.updateAimbotProperties(data)
+	local targetPart = data.TargetPart or "Head"
+	
+end
+
+task.spawn(function()
+	RunService.Heartbeat:Connect(function()
+		if not velocityState then return end
+
+		local character = localCharacter
+		if not character then return end
+
+		local hrp = character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character:FindFirstChild("Humanoid")
+
+
+		if hrp and humanoid then
+			local moveDirection = humanoid.MoveDirection
+
+			-- If the player is actually trying to move (WASD)
+			if moveDirection.Magnitude > 0 then
+				-- We apply extreme velocity on the X and Z axis, 
+				-- but keep the Y axis (gravity/jumping) intact so you don't fly into the sky.
+				hrp.AssemblyLinearVelocity = Vector3.new(
+					moveDirection.X * velocitySpeed, 
+					hrp.AssemblyLinearVelocity.Y, 
+					moveDirection.Z * velocitySpeed
+				)
+			end
+		end
+	end)
+end)
+task.spawn(function()
+	RunService.RenderStepped:Connect(function()
+		if aimbotActive and aimbotTarget then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position,aimbotTarget[aimbotProperties.TargetPart])
+		end
+	end)
 end)
 
 return module
