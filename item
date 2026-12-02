@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 5.02]]
+build: 5.03]]
 warn(earlyMSG)
 
 t = os.date("*t")
@@ -28,8 +28,8 @@ camera = workspace.CurrentCamera
 
 -- Auto update character on respawn
 localPlayer.CharacterAdded:Connect(function(char)
-    localCharacter = char
-    localRoot = char:WaitForChild("HumanoidRootPart")
+	localCharacter = char
+	localRoot = char:WaitForChild("HumanoidRootPart")
 end)
 
 function module.UpdatePlayerData(newCharacter)
@@ -46,14 +46,14 @@ function module.ExpandHitbox(size)
 	if size then
 		finalSize = Vector3.new(size,size,size)
 	end
-	
+
 	local function expand(plr)
 		local plrChar = plr.Character
 		local root = plrChar:FindFirstChild("HumanoidRootPart")
 		expandHitboxSession.rootSize = root.Size
 		task.wait()
 		root.CanCollide = false
-		
+
 		root.Transparency = .5
 		if finalSize then
 			root.Size = finalSize
@@ -61,7 +61,7 @@ function module.ExpandHitbox(size)
 			root.Size = Vector3.new(10,10,10)
 		end
 	end
-	
+
 	for _,plr in pairs(players:GetChildren()) do
 		if plr and plr:IsA("Player") and plr.Character and plr ~= localPlayer then
 			expand(plr)
@@ -86,7 +86,7 @@ function module.ExpandHitbox_()
 			local root = plr.Character:FindFirstChild("HumanoidRootPart")
 			root.Size = expandHitboxSession.rootSize
 			root.CanCollide = true
-            root.Transparency = 0
+			root.Transparency = 0
 		end
 	end
 end
@@ -104,7 +104,7 @@ function module.listPlayers(includeLocal)
 		data.displayName = data.humanoid.DisplayName
 		data.accountAge = plr.AccountAge
 		data.distance = (plr.Character.HumanoidRootPart.Position - localRoot.Position).Magnitude
-		
+
 		table.insert(result,data)
 	end
 	for i,plr in pairs(players:GetChildren()) do
@@ -151,11 +151,11 @@ function module.setVelocitySpeed(num)
 end
 
 function module.setVelocityState(state)
-    if state == nil then
-        velocityState = not velocityState
-    else
-        velocityState = state
-    end
+	if state == nil then
+		velocityState = not velocityState
+	else
+		velocityState = state
+	end
 end
 
 function module.onKeyClicked(key, callback)
@@ -240,32 +240,32 @@ aimbotProperties = { TargetPart="Head" }
 function module.setAimbotTarget(t)
 	local target,targetChar = module.resolveTarget(t)
 	if targetChar then
-        aimbotTarget = targetChar
-    else
-        aimbotTarget = nil
-    end
+		aimbotTarget = targetChar
+	else
+		aimbotTarget = nil
+	end
 end
 
 function module.updateAimbotProperties(data)
-    if data.TargetPart then
-        aimbotProperties.TargetPart = data.TargetPart
-    end
+	if data.TargetPart then
+		aimbotProperties.TargetPart = data.TargetPart
+	end
 end
 
 function module.setAimbotState(bool)
 	local newState = bool
-    if bool == nil then
-        newState = not aimbotActive
-    end
-    
-    aimbotActive = newState
-    
-    if aimbotActive then
-        camera.CameraType = Enum.CameraType.Scriptable
-    else
-        camera.CameraType = Enum.CameraType.Custom
-        aimbotTarget = nil
-    end
+	if bool == nil then
+		newState = not aimbotActive
+	end
+
+	aimbotActive = newState
+
+	if aimbotActive then
+		camera.CameraType = Enum.CameraType.Scriptable
+	else
+		camera.CameraType = Enum.CameraType.Custom
+		aimbotTarget = nil
+	end
 end
 
 -- Velocity Loop
@@ -295,17 +295,27 @@ end)
 task.spawn(function()
 	RunService.RenderStepped:Connect(function()
 		if aimbotActive and aimbotTarget then
-            -- Check if target is still valid (alive, part exists)
-            local targetPart = aimbotTarget:FindFirstChild(aimbotProperties.TargetPart)
-            local humanoid = aimbotTarget:FindFirstChild("Humanoid")
-            
-            if targetPart and humanoid and humanoid.Health > 0 then
-                -- Smoothly lock on
-			    camera.CFrame = CFrame.lookAt(camera.CFrame.Position, targetPart.Position)
-            else
-                -- Target died or left, turn off aimbot
-                module.setAimbotState(false)
-            end
+			-- Check if target is still valid (alive, part exists)
+			local targetPart = aimbotTarget:FindFirstChild(aimbotProperties.TargetPart)
+			local humanoid = aimbotTarget:FindFirstChild("Humanoid")
+
+			if targetPart and humanoid and humanoid.Health > 0 then
+				-- Find our character's head to attach the camera to
+				local myHead = localCharacter and localCharacter:FindFirstChild("Head")
+				local myRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
+
+				if myHead then
+					-- Camera sits at your head, looking at the target
+					camera.CFrame = CFrame.lookAt(myHead.Position, targetPart.Position)
+				elseif myRoot then
+					-- Fallback: Camera sits at your chest, looking at the target
+					camera.CFrame = CFrame.lookAt(myRoot.Position + Vector3.new(0, 1.5, 0), targetPart.Position)
+				end
+
+			else
+				-- Target died or left, turn off aimbot
+				module.setAimbotState(false)
+			end
 		end
 	end)
 end)
