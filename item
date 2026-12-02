@@ -3,7 +3,7 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 5.03]]
+build: 5.05]]
 warn(earlyMSG)
 
 t = os.date("*t")
@@ -300,18 +300,8 @@ task.spawn(function()
 			local humanoid = aimbotTarget:FindFirstChild("Humanoid")
 
 			if targetPart and humanoid and humanoid.Health > 0 then
-				-- Find our character's head to attach the camera to
-				local myHead = localCharacter and localCharacter:FindFirstChild("Head")
-				local myRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
-
-				if myHead then
-					-- Camera sits at your head, looking at the target
-					camera.CFrame = CFrame.lookAt(myHead.Position, targetPart.Position)
-				elseif myRoot then
-					-- Fallback: Camera sits at your chest, looking at the target
-					camera.CFrame = CFrame.lookAt(myRoot.Position + Vector3.new(0, 1.5, 0), targetPart.Position)
-				end
-
+				-- Smoothly lock on
+				camera.CFrame = CFrame.new(camera.CFrame.Position, targetPart.Position)
 			else
 				-- Target died or left, turn off aimbot
 				module.setAimbotState(false)
