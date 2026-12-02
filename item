@@ -3,13 +3,10 @@ earlyMSG = [[
 	
 Using Flux API 2026
 version: alpha
-build: 5.01]]
+build: 5.02]]
 warn(earlyMSG)
---> roblox-help-functions
-t = os.date("*t")
---print(string.format("%04d/%02d/%02d", t.year, t.month, t.day))
 
---
+t = os.date("*t")
 
 local module = {}
 public = {}
@@ -17,19 +14,23 @@ public.FluxModule = {}
 
 local sessionID = math.random(1,9999) + ((t.month * t.sec) / t.hour)
 
-public.FluxModule[sessionID] = {
-	
-}
+public.FluxModule[sessionID] = {}
 
-UserInputService=game:GetService("UserInputService")
+UserInputService = game:GetService("UserInputService")
 RunService = game:GetService("RunService")
 players = game:GetService("Players")
 
 localPlayer = players.LocalPlayer
-localCharacter = localPlayer.Character
+localCharacter = localPlayer.Character or localPlayer.CharacterAdded:Wait()
 localRoot = localCharacter:FindFirstChild("HumanoidRootPart")
 mouse = localPlayer:GetMouse()
-camera=workspace.CurrentCamera
+camera = workspace.CurrentCamera
+
+-- Auto update character on respawn
+localPlayer.CharacterAdded:Connect(function(char)
+    localCharacter = char
+    localRoot = char:WaitForChild("HumanoidRootPart")
+end)
 
 function module.UpdatePlayerData(newCharacter)
 	localCharacter = newCharacter
@@ -68,15 +69,14 @@ function module.ExpandHitbox(size)
 		end
 	end
 	players.PlayerAdded:Connect(function(plr)
-		
 		plr.CharacterAdded:Connect(function()
 			if expandHitboxSession.activated and expandHitboxSession.current == newCurrent then
 				expand(plr)
-
 			end
 		end)
 	end)
 end
+
 function module.ExpandHitbox_()
 	if not expandHitboxSession.activated then return end
 	expandHitboxSession.activated = false
@@ -86,6 +86,7 @@ function module.ExpandHitbox_()
 			local root = plr.Character:FindFirstChild("HumanoidRootPart")
 			root.Size = expandHitboxSession.rootSize
 			root.CanCollide = true
+            root.Transparency = 0
 		end
 	end
 end
@@ -109,7 +110,6 @@ function module.listPlayers(includeLocal)
 	for i,plr in pairs(players:GetChildren()) do
 		if plr and plr:IsA("Player") then
 			if plr ~= localPlayer then
-				
 				if not includeLocal then
 					register(plr,i-1)
 				else
@@ -146,44 +146,33 @@ velocitySpeed=150
 velocityState=false
 function module.setVelocitySpeed(num)
 	if not num then return end
-	if type(velocitySpeed) ~= "number" then
-		return
-	end
-	
+	if type(velocitySpeed) ~= "number" then return end
 	velocitySpeed = num
-	
 end
+
 function module.setVelocityState(state)
-	velocityState = not velocityState
+    if state == nil then
+        velocityState = not velocityState
+    else
+        velocityState = state
+    end
 end
 
 function module.onKeyClicked(key, callback)
-	-- Allow passing either "E" or Enum.KeyCode.E
 	local keyCode = type(key) == "string" and Enum.KeyCode[key:upper()] or key
+	if not keyCode then return end
 
-	if not keyCode then
-		warn("Invalid key provided:", key)
-		return
-	end
-
-	-- Connect the input event
 	local connection
 	connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		-- If the player is typing in chat, ignore it
 		if gameProcessed then return end
-
-		-- Check if the pressed key matches our key
 		if input.KeyCode == keyCode then
 			callback()
 		end
 	end)
-
-	-- Return the connection so you can disconnect it later if needed
 	return connection
 end
 
 function module.onMouseClicked(button, callback)
-	-- Map string to Roblox Enum
 	local buttonMap = {
 		["lmb"] = Enum.UserInputType.MouseButton1,
 		["rmb"] = Enum.UserInputType.MouseButton2,
@@ -191,21 +180,15 @@ function module.onMouseClicked(button, callback)
 	}
 
 	local inputType = type(button) == "string" and buttonMap[button:lower()] or button
-
-	if not inputType then
-		warn("Invalid mouse button provided:", button)
-		return
-	end
+	if not inputType then return end
 
 	local connection
 	connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gameProcessed then return end
-
 		if input.UserInputType == inputType then
 			callback()
 		end
 	end)
-
 	return connection
 end
 
@@ -214,15 +197,13 @@ function module.getClosestPlayer(type)
 	local closest, dist = nil, math.huge
 
 	if type == "m" then
-		-- Assuming you have 'mouse' defined globally or via game.Players.LocalPlayer:GetMouse()
 		local mLoc = mouse.Hit
-
 		for i, v in pairs(targets) do
 			if v.root and v.root.Parent then
 				local cDist = (v.root.Position - mLoc.Position).Magnitude
 				if cDist < dist then
 					closest = v.instance
-					dist = cDist -- FIX: Update dist so the next player has to be closer
+					dist = cDist 
 				end
 			end
 		end
@@ -230,11 +211,10 @@ function module.getClosestPlayer(type)
 		for i, v in pairs(targets) do
 			if v.distance < dist then
 				closest = v.instance
-				dist = v.distance -- FIX: Update dist here too
+				dist = v.distance 
 			end
 		end
 	end
-
 	return closest
 end
 
@@ -245,52 +225,62 @@ function module.resolveTarget(target)
 	if not tType or tType == "?" then return end
 	if tType == "c" then
 		freshTarget = players:GetPlayerFromCharacter(target)
-		freshTargetC=target
+		freshTargetC = target
 	elseif tType=="p" then
 		freshTarget = target
 		freshTargetC = target.Character
 	end
-	
 	return freshTarget,freshTargetC
 end
 
 aimbotTarget = nil
-aimbotActive=false
-aimbotProperties = {
-	TargetPart="Head"
-}
+aimbotActive = false
+aimbotProperties = { TargetPart="Head" }
+
 function module.setAimbotTarget(t)
 	local target,targetChar = module.resolveTarget(t)
-	aimbotTarget = targetChar
+	if targetChar then
+        aimbotTarget = targetChar
+    else
+        aimbotTarget = nil
+    end
 end
 
 function module.updateAimbotProperties(data)
-	local targetPart = data.TargetPart or "Head"
-	
-end
-function module.setAimbotState(bool)
-	local newState = bool or not aimbotActive
-	aimbotActive = bool
+    if data.TargetPart then
+        aimbotProperties.TargetPart = data.TargetPart
+    end
 end
 
+function module.setAimbotState(bool)
+	local newState = bool
+    if bool == nil then
+        newState = not aimbotActive
+    end
+    
+    aimbotActive = newState
+    
+    if aimbotActive then
+        camera.CameraType = Enum.CameraType.Scriptable
+    else
+        camera.CameraType = Enum.CameraType.Custom
+        aimbotTarget = nil
+    end
+end
+
+-- Velocity Loop
 task.spawn(function()
 	RunService.Heartbeat:Connect(function()
 		if not velocityState then return end
-
 		local character = localCharacter
 		if not character then return end
 
 		local hrp = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChild("Humanoid")
 
-
 		if hrp and humanoid then
 			local moveDirection = humanoid.MoveDirection
-
-			-- If the player is actually trying to move (WASD)
 			if moveDirection.Magnitude > 0 then
-				-- We apply extreme velocity on the X and Z axis, 
-				-- but keep the Y axis (gravity/jumping) intact so you don't fly into the sky.
 				hrp.AssemblyLinearVelocity = Vector3.new(
 					moveDirection.X * velocitySpeed, 
 					hrp.AssemblyLinearVelocity.Y, 
@@ -300,10 +290,22 @@ task.spawn(function()
 		end
 	end)
 end)
+
+-- Aimbot Loop
 task.spawn(function()
 	RunService.RenderStepped:Connect(function()
 		if aimbotActive and aimbotTarget then
-			camera.CFrame = CFrame.lookAt(camera.CFrame.Position,aimbotTarget[aimbotProperties.TargetPart])
+            -- Check if target is still valid (alive, part exists)
+            local targetPart = aimbotTarget:FindFirstChild(aimbotProperties.TargetPart)
+            local humanoid = aimbotTarget:FindFirstChild("Humanoid")
+            
+            if targetPart and humanoid and humanoid.Health > 0 then
+                -- Smoothly lock on
+			    camera.CFrame = CFrame.lookAt(camera.CFrame.Position, targetPart.Position)
+            else
+                -- Target died or left, turn off aimbot
+                module.setAimbotState(false)
+            end
 		end
 	end)
 end)
